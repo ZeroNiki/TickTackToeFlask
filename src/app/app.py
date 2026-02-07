@@ -1,5 +1,5 @@
 from flask import Flask
-from routes import bp
+from web.route.route import bp
 
 app = Flask(__name__)
 app.register_blueprint(bp, url_prefix="/api")
