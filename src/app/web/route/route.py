@@ -1,13 +1,15 @@
 from uuid import UUID
 from flask import Blueprint, jsonify, request
 
+from di.container import Container
 from domain.model.game import Game
 from web.module.module import game_service
 from web.mapper.mapper import WebMapper
 from datasource.repository.repository import Repository
 
 bp = Blueprint("game", __name__)
-repo = Repository()
+service = Container.get_service()
+repo = Container.get_repository() 
 
 @bp.route("/game", methods=["POST"])
 def create_game():
@@ -24,24 +26,21 @@ def update_game(game_id: UUID):
     if not data or "board" not in data:
         return jsonify({"error": "Board missing"}), 400
 
-    game = repo.get(game_id)
-    if not game:
+    entity = repo.get(game_id)
+    if not entity:
         return jsonify({"error": "Game not found"}), 404
+
+    domain_game = WebMapper.dto_to_domain(WebMapper.domain_to_dto(entity))
 
     from domain.model.board import GameBoard
     player_board = GameBoard(data["board"])
-
-    if not player_board.validate_board(game.board, player=1):
+    if not player_board.validate_board(domain_game.board, player=1):
         return jsonify({"error": "Board tampering detected"}), 400
 
-    if game.board.check_game_over()["over"]:
-        return jsonify({"error": "Game already finished"}), 400
+    domain_game.board = player_board
 
-    game.board = player_board
+    service.get_next_move(domain_game, player=2)
 
-    game_service.get_next_move(game, player=2)
+    repo.save(WebMapper.domain_to_dto(domain_game))
 
-    repo.save(game)
-
-    dto = WebMapper.domain_to_dto(game)
-    return jsonify(dto.to_json())
+    return jsonify(WebMapper.domain_to_dto(domain_game).to_json())
