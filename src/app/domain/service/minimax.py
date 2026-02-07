@@ -51,11 +51,14 @@ class MiniMax(GameService):
 
         if best_move:
             board.board[best_move[0]][best_move[1]] = player
+            row, col = best_move
+        else:
+            row, col = None, None
 
         entity = Mapper.to_entity(game)
         self.repo.save(entity)
 
-        return {"row": best_move[0], "col": best_move[1], "board": board.board}
+        return {"row": row, "col": col, "board": board.board}
 
 
     def validate_board(self, current: GameBoard, prev: GameBoard) -> bool:

@@ -30,9 +30,18 @@ class GameBoard:
 
         return {"winner": None, "over": False}
 
-    def validate_board(self, prev: 'GameBoard') -> bool:
+    def validate_board(self, prev: 'GameBoard', player: int) -> bool:
+        diff = 0
+
         for i in range(3):
             for j in range(3):
-                if prev.board[i][j] != 0 and prev.board[i][j] != self.board[i][j]:
+                old = prev.board[i][j]
+                new = self.board[i][j]
+
+                if old != 0 and old != new:
                     return False
-        return True  
+
+                if old == 0 and new == player:
+                    diff += 1
+
+        return diff == 1
