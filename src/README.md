@@ -65,7 +65,7 @@ python3 ./app/app.py
 
 <br>
 
-![pic](pic/stucture.png)
+![pic](pic/structure.png)
 
 <br>
 
