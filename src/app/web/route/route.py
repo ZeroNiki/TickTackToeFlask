@@ -11,11 +11,28 @@ repo = Container.get_repository()
 
 def board_to_ascii(board):
     symbol = {0: " ", 1: "X", 2: "O"}
-    rows = [" | ".join(f"{symbol[cell]:^3}" for cell in row) for row in board]
-    return "\n-----------\n".join(rows)
+    return [[symbol[c] for c in row] for row in board]
 
 @bp.route("/game", methods=["POST"])
 def create_game():
+    """
+    Create new game
+    ---
+    responses:
+      201:
+        description: Game created
+        schema:
+          type: object
+          properties:
+            game_id:
+              type: string
+            board:
+              type: array
+              items:
+                type: array
+                items:
+                  type: integer
+    """
     game = Game()
     repo.save(game)
     dto = WebMapper.domain_to_dto(game)
@@ -25,6 +42,34 @@ def create_game():
 
 @bp.route("/game/<uuid:game_id>", methods=["GET"])
 def get_game(game_id: UUID):
+    """
+    Get game state
+    ---
+    parameters:
+      - name: game_id
+        in: path
+        type: string
+        required: true
+        description: Game UUID
+    responses:
+      200:
+        description: Game state
+        schema:
+          type: object
+          properties:
+            game_id:
+              type: string
+            board:
+              type: array
+              items:
+                type: array
+                items:
+                  type: integer 
+            board_ascii:
+              type: string
+      404:
+        description: Game not found
+    """
     entity = repo.get(game_id)
     if not entity:
         return jsonify({"error": "Game not found"}), 404
@@ -36,6 +81,35 @@ def get_game(game_id: UUID):
 
 @bp.route("/game/<uuid:game_id>", methods=["POST"])
 def update_game(game_id: UUID):
+    """
+    Player move
+    ---
+    parameters:
+      - name: game_id
+        in: path
+        type: string
+        required: true
+      - name: body
+        in: body
+        schema:
+          type: object
+          required:
+            - board 
+          properties:
+              board:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      type: integer 
+    responses:
+      200:
+        description: Updated game
+      400:
+        description: Invalid move
+      404:
+        description: Game not found
+    """
     data = request.get_json()
 
     if not data or "board" not in data:
@@ -65,6 +139,25 @@ def update_game(game_id: UUID):
 
 @bp.route("/game/<uuid:game_id>/status", methods=["GET"])
 def status(game_id: UUID):
+    """
+    Game status
+    ---
+    parameters:
+      - name: game_id
+        in: path
+        type: string
+        required: true
+    responses:
+      200:
+        description: Game status
+        schema:
+          type: object
+          properties:
+            winner:
+              type: integer
+            over:
+              type: boolean
+    """
     entity = repo.get(game_id)
     if not entity:
         return jsonify({"error": "Game not found"}), 404
