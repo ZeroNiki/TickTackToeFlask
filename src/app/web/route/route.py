@@ -1,13 +1,11 @@
 from uuid import UUID
 from flask import Blueprint, jsonify, request
 
-from di.container import Container
 from domain.model.game import Game
 from web.mapper.mapper import WebMapper
+from web.module.module import repo, service
 
 bp = Blueprint("game", __name__)
-service = Container.get_service()
-repo = Container.get_repository() 
 
 def board_to_ascii(board):
     symbol = {0: " ", 1: "X", 2: "O"}
