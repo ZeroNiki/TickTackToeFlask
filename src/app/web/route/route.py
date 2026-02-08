@@ -113,20 +113,30 @@ def update_game(game_id: UUID):
     if not data or "board" not in data:
         return jsonify({"error": "Board missing"}), 400
 
+    player_char = data["player"].upper()
+    if player_char not in ["X", "O"]:
+        return jsonify({"error": "Invalid player"}), 400
+    player = 1 if player_char == "X" else 2
+
     entity = repo.get(game_id)
     if not entity:
         return jsonify({"error": "Game not found"}), 404
 
     domain_game = WebMapper.dto_to_domain(WebMapper.domain_to_dto(entity))
 
+    
     from domain.model.board import GameBoard
     player_board = GameBoard(data["board"])
-    if not player_board.validate_board(domain_game.board, player=1):
+
+    if not player_board.validate_board(domain_game.board, player):
         return jsonify({"error": "Board tampering detected"}), 400
 
     domain_game.board = player_board
 
-    service.get_next_move(domain_game, player=2)
+    if player == 1:
+        service.get_next_move(domain_game, player=2)
+    elif player == 2:
+        service.get_next_move(domain_game, player=1)
 
     repo.save(WebMapper.domain_to_dto(domain_game))
     dto = WebMapper.domain_to_dto(domain_game)
